@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metaguard-lab
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: metaguard-lab}
+  template:
+    metadata:
+      labels: {app: metaguard-lab}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: lab
+          image: metaguard-ai:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8000}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metaguard-lab
+spec:
+  selector: {app: metaguard-lab}
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
