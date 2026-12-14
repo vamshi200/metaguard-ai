@@ -1,6 +1,58 @@
 # MetaGuard AI
 
-**Independent reliability engineering lab — detect, diagnose, recover, verify.** Inspired by large-scale social platforms. Not affiliated with Meta, Instagram, or WhatsApp. All faults and service metrics are synthetic; this project never connects to their production systems.
+**AI-assisted outage detection, incident diagnosis and controlled recovery for distributed systems**
+
+![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688)
+![scikit-learn](https://img.shields.io/badge/ML-Isolation%20Forest-F7931E)
+![License](https://img.shields.io/badge/License-MIT-blue)
+![Environment](https://img.shields.io/badge/Environment-Simulation-orange)
+
+MetaGuard AI is an independent reliability engineering lab that explores how large-scale applications can detect abnormal service behavior, identify likely shared-dependency failures, recommend a recovery action and verify that services have returned to a healthy state. It combines machine learning, dependency-aware incident analysis, observability and human-approved remediation in a reproducible sandbox.
+
+## Real-world motivation: December 13–14, 2026 Meta outage
+
+On the evening of December 13 in the United States (December 14 UTC), users reported disruptions to Instagram, WhatsApp, Facebook and other Meta services. Reuters reported that Downdetector had received more than 32,900 Instagram problem reports by the first timestamp below. The incident illustrates why failures that affect multiple applications deserve rapid detection, correlation and carefully controlled recovery.
+
+| Incident reference | Timestamp |
+|---|---|
+| Documented outage-report snapshot | December 13, 2026, 10:36 PM CST (US Central) |
+| Same moment in Eastern time | December 13, 2026, 11:36 PM EST |
+| Same moment in UTC | December 14, 2026, 04:36 UTC |
+| ISO 8601 reference timestamp | `2026-12-14T04:36:00Z` |
+| Later report snapshot | December 14, 2026, 05:32 UTC (more than 25,800 Instagram problem reports) |
+
+Source: [Reuters — Instagram, WhatsApp and other Meta products experience disruptions, December 14, 2026](https://www.reuters.com/technology/metas-instagram-facebook-whatsapp-down-thousands-us-users-downdetector-shows-2026-12-14/).
+
+**Important distinction:** These are published observations of user reports, not the confirmed outage start time, total affected population or restoration time. The technical root cause was not established in the cited report. The gateway and database failure scenarios in this repository are hypothetical engineering exercises, not findings about Meta's incident.
+
+## The engineering problem
+
+When multiple applications become degraded at once, independent alerts can overwhelm an on-call engineer. Symptoms such as elevated error rates and latency can appear in several downstream services even when one shared dependency is responsible. A useful incident-response system must separate symptoms from plausible causes, present evidence, restrict recovery actions and verify recovery rather than assume an action succeeded.
+
+### How MetaGuard AI addresses it
+
+| Stage | What the lab does | Why it matters |
+|---|---|---|
+| Observe | Collects synthetic error fractions, modeled p95 latency, saturation and structured events | Establishes signals for incident analysis |
+| Detect | Applies a seeded Isolation Forest model and a material-deviation threshold | Flags substantial deviations from the healthy baseline |
+| Diagnose | Ranks anomalous components using telemetry and dependency topology | Prioritizes likely shared causes over downstream symptoms |
+| Mitigate | Recommends an allowlisted simulated failover, rollback or scaling action | Keeps response explicit and bounded |
+| Approve | Requires an operator to confirm the suggested action | Prevents autonomous or accidental remediation |
+| Verify | Requires three healthy samples before closing an incident | Separates attempted recovery from verified recovery |
+
+### Failure scenarios
+
+| Scenario | Example target | Simulated response |
+|---|---|---|
+| Dependency outage | API gateway | Failover |
+| Elevated latency | Database | Failover |
+| Faulty deployment | Feed service | Rollback |
+| Resource saturation | Chat service | Scale |
+
+For example, injecting a gateway outage propagates modeled failures to the feed, chat and social components. The diagnosis engine ranks the shared gateway above affected applications, presents supporting metrics, and recommends a simulated failover. After operator approval, the verification loop confirms three healthy observations and records elapsed recovery time.
+
+This is an independent educational project, not affiliated with Meta, Instagram or WhatsApp. It does not connect to their production systems, reproduce the actual outage or claim to have resolved it. All service models, faults and telemetry are synthetic.
 
 ## Quick start (Python 3.12 or 3.13)
 
@@ -156,20 +208,18 @@ frontend/           Optional React dashboard
  compose.yaml       Local observability stack
 ```
 
-## Publish to GitHub
-
-Create an empty repository named `metaguard-ai`. In the extracted project folder:
+## Clone and explore the repository
 
 ```bash
-git init
-git add .
-git commit -m "Build independent AI reliability engineering lab"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/metaguard-ai.git
-git push -u origin main
+git clone https://github.com/vamshi200/metaguard-ai.git
+cd metaguard-ai
 ```
 
-Replace `YOUR_USERNAME`. Review, run and measure the project before making portfolio claims. See [demo](docs/DEMO.md), [design](docs/DESIGN.md), and [verification](docs/VERIFICATION.md).
+Follow the quick-start instructions above. Review the [demo walkthrough](docs/DEMO.md), [design and tradeoffs](docs/DESIGN.md), and [verification report](docs/VERIFICATION.md) for implementation details and test coverage.
+
+## Validation and future direction
+
+The original creation-environment verification reported eight passing backend tests and one skipped optional graph test. See the verification report for the precise scope. GitHub Actions and deployment integrations should be independently verified before making further claims. The next engineering milestone is to replace modeled components with instrumented, independently deployed services, add durable incident storage and authenticated approval workflows, and evaluate detection accuracy and recovery time on unseen faults.
 
 ## Responsible use and limitations
 
